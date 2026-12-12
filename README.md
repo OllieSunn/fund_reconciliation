@@ -1,38 +1,53 @@
-# Can two valuation breaks cancel out?
+# Fund look-through in Python
 
-**Synthetic demonstration** · A fictional £100,000 portfolio at 30 June 2026.
+The top line agrees at £100,000. Two errors cancel out underneath. I wanted to see the exact Excel cells behind each difference without having to open every fund by hand.
 
-The top-level total agrees. Opening each fund reveals £1,000 missing from Orchard’s detail and £1,000 extra in South. Summing the leaves alone would miss both.
+Start with [workbook_demo.py](workbook_demo.py). It builds a fictional workbook, reads the holdings and runs the checks. The inputs are small enough to verify with a calculator.
 
-![Signed differences by fund](breaks.png)
+## Follow one holding
 
-## Trace the first disagreement
+[North owns 50% of Orchard](example.py). The investor owns 50% of North. Orchard reports £68,000 in equities and £48,000 in bonds. At the investor’s 25% share that comes to £29,000. North’s valuation implies £30,000. The first difference on that path is £1,000 at Orchard.
 
-Compare each parent valuation with its immediate children. At the root, £20,000 of reserves plus £50,000 in North and £30,000 in South agree with the control. North also agrees. In Orchard, rows 06 and 07 add to £29,000 against £30,000 on row 05. In South, row 08 reports £31,000 against £30,000 on row 03. Check the source and valuation date on each side before proposing a correction.
+This is the calculation inside [compare](look_through.py). The weight already includes every ownership fraction above the current fund.
 
-[Input rows](holdings.csv) → [Checks with source IDs](checks.csv). The signed difference is detail less control. Never add a fund position to its own underlying assets.
+```python
+detail = sum(row.amount for row in rows) * weight
+gap = detail - expected
+```
 
-## Reproduce
+| Question | Python to read |
+|---|---|
+| What if the header moves or an amount is blank? | [header and read_sheet](excel_reader.py) find the columns, validate numbers and retain cell references. |
+| How do I avoid counting a fund and its assets twice? | [expand and leaves](look_through.py) check each level separately and aggregate only terminal positions. |
+| What if two fund names are nearly identical? | [suggest](matching.py) ranks possible spelling matches. An unresolved name stops the calculation. |
+| Could several rows explain the same amount? | [candidates](trace.py) checks groups of up to three rows from a shortlist of 15. It excludes parent and descendant combinations when given their relationships. |
+| Does posting margin increase exposure? | [futures_overlay](exposure.py) separates signed notional from cash held as margin. |
+| What can go wrong? | [Workbook tests](test_workbook.py) cover circular ownership, moved columns, invalid values, and source cells. |
 
-Use Python 3.12 in this directory.
+## Run the two examples
+
+Use Python 3.12. Run from this folder.
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python workbook_demo.py
 .venv/bin/python run.py
 .venv/bin/python -m unittest
 ```
 
-Tests cover offsetting discrepancies, a corrected case, duplicate IDs, invalid amounts, cycles and disconnected groups.
+**Excel** · Open the generated fictional.xlsx and [review.html](review.html) locally. Expand each discrepancy to see the cells. Compare D8 with D9 and D10, then D6 with D11. The HTML uses [escaped text](report.py) and works offline.
 
-## Scope and limits
+**CSV** · The [eight input rows](holdings.csv) already reflect ownership. [visit](checks.py) checks the parent totals directly. Applying the ownership fractions again would understate the amounts. See the [check results](checks.csv).
 
-This AI-assisted example uses fictional records throughout.
+![Two offsetting breaks](breaks.png)
 
-Values are whole pounds already scaled to the investor. The input is a single tree with unique fund names. Shared funds, short positions, foreign exchange, rounding tolerances and changing ownership require further controls. A discrepancy identifies what to check, without assigning fault.
+## What the example leaves out
 
-## Following a break
+The £48,000 of equities and £10,000 short index notional give £38,000 net equity notional. The £1,500 of posted margin already sits in cash. This simplified example ignores beta, currency conversion and changes in ownership. A matching amount is a lead for investigation.
 
-[checks.py](checks.py) groups each position under its parent. [trace.py](trace.py) can look for up to three lines that match the size of a break. Try the example in [test_run.py](test_run.py). Both £400 plus £600 and one £1,000 line fit the same discrepancy. I would check the source rows before choosing between them. The 15-row search cap is specific to this demo.
+The column-letter conversion, name fragments, basis-point error and ancestor check are adapted from earlier Python utilities. The workbook, portfolio, labels, exposure scenario and tests were made for this public example with AI assistance. The search limits are illustrative.
 
-[chart.py](chart.py) draws the signed differences. For the optional desktop viewer, run `python desktop.py` with Tk installed and open holdings.csv. For a local build, install PyInstaller in the active environment and run `python -m PyInstaller --onedir --windowed --name FundCheck desktop.py`. Keep the example CSV separate for selection. Build on each target platform. Only the command-line example has been verified here.
+## Optional desktop viewer
+
+[desktop.py](desktop.py) reads the small CSV example. Run it with Tk installed and select holdings.csv. To build locally, install PyInstaller separately and run `python -m PyInstaller --onedir --windowed --name FundCheck desktop.py`. Build on each target platform. The command-line examples have been tested. Desktop packaging remains unverified.
