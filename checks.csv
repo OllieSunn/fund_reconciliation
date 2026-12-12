@@ -1,0 +1,5 @@
+fund,control_id,expected_gbp,detail_gbp,difference_gbp,detail_ids
+ROOT,NAV,100000,100000,0,"01,02,03"
+North,02,50000,50000,0,"04,05"
+Orchard,05,30000,29000,-1000,"06,07"
+South,03,30000,31000,1000,08

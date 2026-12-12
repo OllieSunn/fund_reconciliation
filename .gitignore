@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+.DS_Store
+.env*
+*.pem
+*.key
+*.xlsx
+*.csv
+!summary.csv
+!holdings.csv
+!checks.csv
+build/
+dist/
+*.spec

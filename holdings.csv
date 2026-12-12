@@ -1,0 +1,9 @@
+id,parent,item,gbp
+01,ROOT,Reserve,20000
+02,ROOT,North,50000
+03,ROOT,South,30000
+04,North,Bills,20000
+05,North,Orchard,30000
+06,Orchard,Asset A,17000
+07,Orchard,Asset B,12000
+08,South,Asset C,31000
